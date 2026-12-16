@@ -1,0 +1,304 @@
+@import "tailwindcss" source(none);
+@source "../app";
+@source "../components";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-display: var(--font-sora), "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
+  --radius-3xl: calc(var(--radius) + 18px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-canvas: var(--canvas);
+}
+
+:root {
+  --radius: 0.9rem;
+  --background: oklch(0.985 0.006 150);
+  --foreground: oklch(0.24 0.03 165);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.03 165);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.24 0.03 165);
+  --primary: oklch(0.47 0.09 168);
+  --primary-foreground: oklch(0.99 0.005 150);
+  --primary-soft: oklch(0.94 0.03 168);
+  --secondary: oklch(0.96 0.012 160);
+  --secondary-foreground: oklch(0.28 0.03 165);
+  --muted: oklch(0.955 0.01 160);
+  --muted-foreground: oklch(0.52 0.02 165);
+  --accent: oklch(0.72 0.13 72);
+  --accent-foreground: oklch(0.22 0.03 70);
+  --destructive: oklch(0.55 0.2 25);
+  --destructive-foreground: oklch(0.99 0.005 150);
+  --success: oklch(0.6 0.13 160);
+  --border: oklch(0.9 0.012 160);
+  --input: oklch(0.9 0.012 160);
+  --ring: oklch(0.47 0.09 168);
+  --ink: oklch(0.24 0.028 175);
+  --ink-foreground: oklch(0.97 0.008 160);
+  --canvas: oklch(0.93 0.008 165);
+  --shadow-soft: 0 1px 2px oklch(0.24 0.03 165 / 0.04), 0 12px 32px oklch(0.24 0.03 165 / 0.07);
+  --shadow-lift: 0 2px 4px oklch(0.24 0.03 165 / 0.05), 0 24px 60px oklch(0.24 0.03 165 / 0.12);
+  --gradient-hero: radial-gradient(
+    120% 100% at 12% 0%,
+    oklch(0.94 0.035 168) 0%,
+    oklch(0.985 0.006 150) 55%
+  );
+}
+
+.dark {
+  --background: oklch(0.2 0.02 170);
+  --foreground: oklch(0.96 0.008 160);
+  --card: oklch(0.25 0.022 170);
+  --card-foreground: oklch(0.96 0.008 160);
+  --popover: oklch(0.25 0.022 170);
+  --popover-foreground: oklch(0.96 0.008 160);
+  --primary: oklch(0.72 0.11 168);
+  --primary-foreground: oklch(0.18 0.02 170);
+  --primary-soft: oklch(0.32 0.05 168);
+  --secondary: oklch(0.29 0.02 170);
+  --secondary-foreground: oklch(0.96 0.008 160);
+  --muted: oklch(0.29 0.02 170);
+  --muted-foreground: oklch(0.72 0.015 165);
+  --accent: oklch(0.78 0.13 72);
+  --accent-foreground: oklch(0.2 0.03 70);
+  --destructive: oklch(0.62 0.19 25);
+  --destructive-foreground: oklch(0.98 0.005 150);
+  --success: oklch(0.7 0.13 160);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.72 0.11 168);
+  --ink: oklch(0.18 0.02 170);
+  --ink-foreground: oklch(0.96 0.008 160);
+  --canvas: oklch(0.24 0.018 170);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+@utility shadow-soft {
+  box-shadow: var(--shadow-soft);
+}
+
+@utility shadow-lift {
+  box-shadow: var(--shadow-lift);
+}
+
+@utility bg-hero {
+  background-image: var(--gradient-hero);
+}
+
+/* ------------------------------------------------------------------ *
+ * Legacy class bridge — the ported PDF editor / signature / watermark
+ * workspaces still use these class names internally.
+ * ------------------------------------------------------------------ */
+
+.container {
+  width: min(100% - 2rem, 1120px);
+  margin: 0 auto;
+}
+
+.tool-page {
+  padding: 2rem 0 4rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--card);
+  color: var(--foreground);
+  outline: none;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.upload-button,
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.15rem;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.upload-button:disabled,
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tool-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tool-card:hover {
+  border-color: var(--primary);
+}
+
+.status-message {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: calc(var(--radius) - 4px);
+  font-size: 0.9rem;
+}
+
+.status-message.error {
+  background: color-mix(in oklab, var(--destructive) 12%, transparent);
+  color: var(--destructive);
+}
+
+.status-message.success {
+  background: color-mix(in oklab, var(--success) 15%, transparent);
+  color: color-mix(in oklab, var(--success) 75%, black);
+}
+
+.result-text-box {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  white-space: pre-wrap;
+}
+
+.react-pdf__Page__canvas {
+  border-radius: 6px;
+}
+
+/* Legacy ported tool pages (sign / watermark / cv builder) */
+.container.tool-page {
+  width: 100%;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 5rem;
+}
+.container.tool-page > h1,
+.container.tool-page h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--foreground);
+  margin-bottom: 0.5rem;
+}
+.container.tool-page h2 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 1.75rem 0 0.5rem;
+}
+.container.tool-page > p {
+  color: var(--muted-foreground);
+  max-width: 42rem;
+  margin-bottom: 1.75rem;
+}
+.container.tool-page .field {
+  margin-bottom: 1rem;
+}
+
+/* CV builder form */
+.cv-page {
+  max-width: 46rem;
+}
+.cv-page > h1 {
+  margin-bottom: 1.5rem;
+}
+.cv-page h2 {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  margin-top: 2rem;
+}
+.cv-page .field label,
+.container.tool-page .field label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--muted-foreground);
+  margin-bottom: 0.35rem;
+}
