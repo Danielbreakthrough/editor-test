@@ -1,5 +1,5 @@
-import EditPdf from "@/components/EditPdfTool";
+import ClientEditPdf from "@/components/ClientEditPdf";
 
 export default function HomePage() {
-  return <EditPdf />;
+  return <ClientEditPdf />;
 }
