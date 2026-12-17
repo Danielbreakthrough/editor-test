@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { FileProvider } from "@/context/FileContext";
+import { AuthProvider } from "@/context/AuthContext";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
@@ -22,7 +23,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${geist.variable} ${geistMono.variable} bg-background`}>
       <body className="font-sans antialiased">
-        <FileProvider>{children}</FileProvider>
+        <AuthProvider>
+          <FileProvider>{children}</FileProvider>
+        </AuthProvider>
       </body>
     </html>
   );

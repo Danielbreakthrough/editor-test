@@ -4,6 +4,8 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import useSWR from "swr";
+import useSWRMutation from "swr/mutation";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -14,8 +16,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { saveBlob } from "@/lib/api";
+import { apiFetch, parseJson, saveBlob } from "@/lib/api";
 import { usePendingFiles } from "@/context/FileContext";
+import { useAuth } from "@/context/AuthContext";
+import AuthModal from "@/components/AuthModal";
 
 // pdf.js needs the browser, so the viewer is loaded on the client only.
 const PdfViewer = dynamic(() => import("@/components/PdfViewer"), {
@@ -31,11 +35,80 @@ export default function PreviewView() {
   const { result, clearResult } = usePendingFiles();
   const router = useRouter();
   const [name, setName] = useState("");
+  const [authMode, setAuthMode] = useState(null);
+  const [accessError, setAccessError] = useState("");
+  const [paymentReturn, setPaymentReturn] = useState(null);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const { isLoggedIn } = useAuth();
+  const { data: access, error: accessFetchError, mutate: refreshAccess } = useSWR(
+    `billing-access:${isLoggedIn}`,
+    () => apiFetch("/billing/access").then(parseJson),
+    { shouldRetryOnError: false },
+  );
+  const { trigger: verifyPayment } = useSWRMutation("/billing/verify", (url, { arg }) =>
+    apiFetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference: arg }),
+    }).then(parseJson),
+  );
 
   // Default the download name to the file the user gave us.
   useEffect(() => {
     if (result?.filename) setName(result.filename.replace(/\.[^.]+$/, ""));
   }, [result?.filename]);
+
+  useEffect(() => {
+    const reference = new URLSearchParams(window.location.search).get("reference");
+    if (!reference || !isLoggedIn) return;
+    setPaymentReturn("verifying");
+    verifyPayment(reference)
+      .then(() => refreshAccess())
+      .then(() => setPaymentReturn("success"))
+      .catch((error) => {
+        setPaymentReturn("error");
+        setAccessError(error.message);
+      });
+  }, [isLoggedIn, verifyPayment, refreshAccess]);
+
+  async function handleDownload() {
+    setAccessError("");
+    try {
+      const latest = (await refreshAccess()) ?? access;
+      if (!latest.authenticated) {
+        setAuthMode("login");
+        return;
+      }
+      if (!latest.can_download) {
+        setAccessError("An active subscription is required before downloading.");
+        return;
+      }
+      saveBlob(result.blob, `${(name || "document").trim()}${extensionOf(result.filename)}`);
+    } catch (error) {
+      setAccessError(error.message);
+    }
+  }
+
+  async function handleCheckout() {
+    setCheckoutBusy(true);
+    setAccessError("");
+    const paymentTab = window.open("about:blank", "_blank");
+    if (!paymentTab) {
+      setAccessError("Allow pop-ups for this site to open secure Paystack checkout while keeping your document here.");
+      setCheckoutBusy(false);
+      return;
+    }
+    try {
+      const checkout = await apiFetch("/billing/checkout", { method: "POST" }).then(parseJson);
+      paymentTab.opener = null;
+      paymentTab.location.href = checkout.authorization_url;
+    } catch (error) {
+      paymentTab.close();
+      setAccessError(error.message);
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }
 
   function extensionOf(filename) {
     const match = filename?.match(/\.[^.]+$/);
@@ -71,10 +144,15 @@ export default function PreviewView() {
           <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
             <FileText className="size-6" />
           </span>
-          <h1 className="mt-5 font-display text-2xl font-bold">Nothing to preview yet</h1>
+          <h1 className="mt-5 font-display text-2xl font-bold">{paymentReturn === "success" ? "Payment verified" : "Nothing to preview yet"}</h1>
           <p className="mt-2 text-muted-foreground">
-            Run a tool first and the finished document will land here.
+            {paymentReturn === "verifying"
+              ? "Checking your Paystack payment securely…"
+              : paymentReturn === "success"
+                ? "Your subscription is active. Return to the other tab to download your document."
+                : "Run a tool first and the finished document will land here."}
           </p>
+          {paymentReturn === "error" && accessError && <p role="alert" className="status-message error mt-4">{accessError}</p>}
           <Link href="/" className="primary-button mt-6">
             Pick a tool
           </Link>
@@ -88,6 +166,7 @@ export default function PreviewView() {
   const isImage = result.contentType?.startsWith("image/");
 
   return (
+    <>
     <AppShell wide>
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <button
@@ -189,17 +268,22 @@ export default function PreviewView() {
 
                   <button
                     className="primary-button mt-4 w-full"
-                    onClick={() =>
-                      saveBlob(
-                        result.blob,
-                        `${(name || "document").trim()}${extensionOf(result.filename)}`,
-                      )
-                    }
+                    onClick={handleDownload}
                   >
-                    <Download className="size-4" /> Download
+                    <Download className="size-4" /> {isLoggedIn ? "Download" : "Log in to download"}
                   </button>
+                  {access?.payment_enabled && isLoggedIn && !access.subscription_active && (
+                    <>
+                      <button className="tool-card mt-3 w-full justify-center" onClick={handleCheckout} disabled={checkoutBusy}>
+                        {checkoutBusy ? "Connecting to Paystack…" : `Subscribe · ₦${access.amount_naira?.toLocaleString("en-NG")}/month`}
+                      </button>
+                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Secure checkout opens in a new tab so this document stays available here.</p>
+                    </>
+                  )}
+                  {(accessError || accessFetchError?.message) && <p role="alert" className="status-message error mt-3">{accessError || accessFetchError.message}</p>}
+                  {!access && !accessError && !accessFetchError && <p className="mt-3 text-center text-xs text-muted-foreground">Checking download access…</p>}
 
-                  {(isPdf || isImage) && (
+                  {(isPdf || isImage) && access?.can_download && (
                     <button
                       className="tool-card mt-3 w-full justify-center"
                       onClick={() => printResult(result.url)}
@@ -232,5 +316,7 @@ export default function PreviewView() {
         </div>
       </div>
     </AppShell>
+    {authMode && <AuthModal mode={authMode} onClose={() => setAuthMode(null)} onSwitchMode={setAuthMode} />}
+    </>
   );
 }

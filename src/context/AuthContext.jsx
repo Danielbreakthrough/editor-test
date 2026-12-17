@@ -1,87 +1,56 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
+import useSWR from "swr";
 import { apiFetch } from "@/lib/api";
 
 const AuthContext = createContext(null);
 
-const TOKEN_KEY = "auth_token";
-const EMAIL_KEY = "auth_email";
-
-function readStorage(key) {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null; // private mode / blocked storage
-  }
-}
-
-function writeStorage(key, value) {
-  try {
-    if (value == null) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, value);
-  } catch {
-    /* storage unavailable: the session just won't survive a reload */
-  }
+async function fetchCurrentUser() {
+  const response = await apiFetch("/auth/me", { credentials: "include" });
+  if (!response.ok) return null;
+  return response.json();
 }
 
 export function AuthProvider({ children }) {
-  const [email, setEmail] = useState(null);
-  const [token, setToken] = useState(null);
-  // False until we've looked in localStorage, so pages don't treat a returning
-  // visitor as logged-out for one render and bounce them away.
-  const [ready, setReady] = useState(false);
-
-  const logout = useCallback(() => {
-    writeStorage(TOKEN_KEY, null);
-    writeStorage(EMAIL_KEY, null);
-    setToken(null);
-    setEmail(null);
-  }, []);
-
-  const login = useCallback((newToken, newEmail) => {
-    writeStorage(TOKEN_KEY, newToken);
-    writeStorage(EMAIL_KEY, newEmail);
-    setToken(newToken);
-    setEmail(newEmail);
-  }, []);
-
-  useEffect(() => {
-    const storedToken = readStorage(TOKEN_KEY);
-    const storedEmail = readStorage(EMAIL_KEY);
-    if (storedToken && storedEmail) {
-      setToken(storedToken);
-      setEmail(storedEmail);
-
-      // Quietly confirm the session is still valid; drop it if it expired.
-      apiFetch("/auth/me", { headers: { Authorization: `Bearer ${storedToken}` } })
-        .then((response) => {
-          if (response.status === 401) logout();
-        })
-        .catch(() => {
-          /* offline or server asleep: keep the session, try again next visit */
-        });
+  const { data, isLoading, mutate } = useSWR("auth-me", fetchCurrentUser, {
+    revalidateOnFocus: false,
+    shouldRetryOnError: false,
+  });
+  const user = data ?? null;
+  const refresh = useCallback(() => mutate(), [mutate]);
+  const login = useCallback((currentUser) => mutate(currentUser, false), [mutate]);
+  const logout = useCallback(async () => {
+    try {
+      await apiFetch("/auth/logout", { method: "POST", credentials: "include" });
+    } finally {
+      await mutate(null, false);
     }
-    setReady(true);
-  }, [logout]);
+  }, [mutate]);
 
-  const value = useMemo(
-    () => ({ email, token, ready, login, logout, isLoggedIn: Boolean(token) }),
-    [email, token, ready, login, logout],
-  );
+  const value = useMemo(() => ({
+    user,
+    email: user?.email ?? null,
+    role: user?.role ?? "user",
+    ready: !isLoading,
+    refresh,
+    login,
+    logout,
+    isLoggedIn: Boolean(user),
+  }), [user, isLoading, refresh, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
-  return (
-    useContext(AuthContext) ?? {
-      email: null,
-      token: null,
-      ready: true,
-      isLoggedIn: false,
-      login() {},
-      logout() {},
-    }
-  );
+  return useContext(AuthContext) ?? {
+    user: null,
+    email: null,
+    role: "user",
+    ready: true,
+    refresh: async () => null,
+    login() {},
+    logout: async () => {},
+    isLoggedIn: false,
+  };
 }

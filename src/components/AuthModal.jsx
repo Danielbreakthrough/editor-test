@@ -28,7 +28,7 @@ export default function AuthModal({ mode, onClose, onSwitchMode }) {
         return;
       }
 
-      login(result.token, email);
+      login(result.user);
       onClose();
     } catch (err) {
       setError(err.message);

@@ -44,6 +44,8 @@ def login_user(email: str, password: str) -> dict:
     # Same message whether the email or the password is wrong: don't leak which accounts exist.
     if not user or len(password) > _MAX_PASSWORD or not pwd_context.verify(password, user["password_hash"]):
         return {"success": False, "status": 401, "message": "Invalid email or password."}
+    if user.get("status") != "active":
+        return {"success": False, "status": 403, "message": "This account is suspended. Contact support for help."}
     if pwd_context.needs_update(user["password_hash"]):
         update_password_hash(email, pwd_context.hash(password))
     return {"success": True, "message": "Login successful.", "token": _generate_token(email), "email": email}

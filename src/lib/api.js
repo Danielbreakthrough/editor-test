@@ -14,7 +14,7 @@ export function apiUrl(path) {
 /** fetch() that turns network failures into a message people can act on. */
 export async function apiFetch(path, options = {}) {
   try {
-    return await fetch(apiUrl(path), options);
+    return await fetch(apiUrl(path), { credentials: "include", ...options });
   } catch {
     throw new Error("Can't reach the server. Check your connection and try again.");
   }

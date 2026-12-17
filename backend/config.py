@@ -23,7 +23,7 @@ def _bool(name: str, default: bool = False) -> bool:
 # ---- Application ---------------------------------------------------------
 APP_NAME = "DocNaija API"
 APP_VERSION = "2.0.0"
-APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+APP_ENV = os.getenv("APP_ENV", "production" if os.getenv("VERCEL_ENV") == "production" else "development").strip().lower()
 IS_PRODUCTION = APP_ENV == "production"
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 
@@ -77,6 +77,7 @@ TOKEN_EXPIRY_HOURS = _int("TOKEN_EXPIRY_HOURS", 24 * 7)
 # ---- Payments (Paystack) -------------------------------------------------
 PAYSTACK_SECRET_KEY = os.getenv("PAYSTACK_SECRET_KEY", "").strip()
 PAYSTACK_CALLBACK_URL = os.getenv("PAYSTACK_CALLBACK_URL", "").strip()
+ADMIN_SETUP_KEY = os.getenv("ADMIN_SETUP_KEY", "").strip()
 DOWNLOAD_FEE_NAIRA = _int("DOWNLOAD_FEE_NAIRA", 500)
 
 # ---- Database ------------------------------------------------------------
