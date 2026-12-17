@@ -223,6 +223,19 @@ const RAW_CATEGORIES = [
     ],
   },
   {
+    name: "Create",
+    blurb: "Build a polished career document from your details.",
+    tools: [
+      {
+        slug: "cv-builder",
+        label: "CV Builder",
+        short: "CV Builder",
+        description: "Create a polished, tailored CV and preview it before downloading.",
+        custom: true,
+      },
+    ],
+  },
+  {
     name: "Edit",
     blurb: "Hands-on workspaces for marking up and signing documents.",
     tools: [
