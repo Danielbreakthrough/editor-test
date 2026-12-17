@@ -657,7 +657,7 @@ export default function EditPdf() {
 
                 {selection && (
                   <TextPopover
-                    value={{ text: selection.text, kind: selection.kind, style: selection.editorStyle, canParagraph: selection.canParagraph }}
+                    value={{ text: selection.text, kind: selection.kind, style: selection.editorStyle, canParagraph: selection.canParagraph, paragraphLines: selection.paragraphLines }}
                     busy={busy}
                     narrow={narrow}
                     anchor={popoverAnchor}

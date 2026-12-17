@@ -61,6 +61,16 @@ export default function TextPopover({ value, busy, onApply, onClear, onCancel, o
         </button>
       </div>
 
+      {value.canParagraph && (
+        <button
+          type="button"
+          className="mb-2 w-full rounded-xl border border-primary/30 bg-primary-soft px-3 py-2 text-left text-sm font-semibold text-primary hover:border-primary/60"
+          onClick={onParagraph}
+        >
+          Edit all {value.paragraphLines} lines together
+        </button>
+      )}
+
       <textarea
         ref={inputRef}
         value={text}
@@ -150,11 +160,6 @@ export default function TextPopover({ value, busy, onApply, onClear, onCancel, o
         )}
       </div>
 
-      {value.canParagraph && (
-        <button className="mt-3 text-xs font-semibold text-primary underline underline-offset-4" onClick={onParagraph}>
-          This line is part of a paragraph — edit the whole paragraph
-        </button>
-      )}
     </div>
   );
 }
