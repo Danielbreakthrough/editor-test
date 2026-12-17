@@ -21,7 +21,7 @@ import UploadBox from "./UploadBox";
 import TextPopover from "./editor/TextPopover";
 import { usePendingFiles } from "@/context/FileContext";
 import { applyOps, closeSession, getAnalysis, getVersionBlob, openSession } from "@/lib/editorApi";
-import { buildTargets, mergeTables, paragraphTarget, styleChanges } from "@/lib/editorModel";
+import { buildTargets, linesInside, mergeTables, paragraphTarget, styleChanges } from "@/lib/editorModel";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -29,7 +29,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 ).toString();
 
 const TOOLS = [
-  { id: "edit", label: "Edit text", Icon: MousePointer2, hint: "Click any text, table cell or empty cell to change it." },
+  { id: "edit", label: "Edit text", Icon: MousePointer2, hint: "Click one line to edit it, or drag across any lines to edit them together." },
   { id: "add", label: "Add text", Icon: Type, hint: "Click (or drag a box) where the new text should go." },
   { id: "erase", label: "Erase", Icon: Trash2, hint: "Drag a box over what you want to remove." },
   { id: "table", label: "Table", Icon: null, hint: "Click a table cell, then add or remove its row or column." },
@@ -314,6 +314,24 @@ export default function EditPdf() {
     });
   }
 
+  function selectRegion(rect) {
+    const lines = linesInside(currentAnalysis?.blocks, rect);
+    if (!lines.length) {
+      setStatus({ type: "error", message: "Drag over the text lines you want to edit together." });
+      return;
+    }
+    const target = {
+      id: `group-${pageIndex}-${Date.now()}`,
+      kind: "block",
+      rect,
+      text: lines.map((line) => line.text.trim()).filter(Boolean).join(" "),
+      style: lines[0] ? { size: lines[0].size, color: lines[0].color, bold: lines[0].bold, italic: lines[0].italic, font: lines[0].font } : {},
+      hasText: true,
+      paragraphLines: lines.length,
+    };
+    selectTarget(target);
+  }
+
   function applyText({ text, style, alignTouched }) {
     if (!selection) return;
     const changes = styleChanges(selection.style, style, alignTouched);
@@ -355,9 +373,19 @@ export default function EditPdf() {
 
   // ---- pointer handling on the page ---------------------------------------------
   function onOverlayPointerDown(event) {
-    if (busy || !editable || event.target !== overlayRef.current) return;
+    if (busy || !editable) return;
     const [x, y] = toPoints(event);
 
+    if (tool === "edit") {
+      overlayRef.current.setPointerCapture?.(event.pointerId);
+      setDragPurpose("select");
+      setDrag({ x0: x, y0: y, x1: x, y1: y });
+      setSelection(null);
+      setErasePending(null);
+      return;
+    }
+
+    if (event.target !== overlayRef.current) return;
     if (tool === "add" || tool === "erase" || tool === "tablearea") {
       overlayRef.current.setPointerCapture?.(event.pointerId);
       setDragPurpose(tool);
@@ -382,12 +410,20 @@ export default function EditPdf() {
   async function onOverlayPointerUp() {
     if (!drag) return;
     const rect = [Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.max(drag.x0, drag.x1), Math.max(drag.y0, drag.y1)];
-    const big = rect[2] - rect[0] > 6 && rect[3] - rect[1] > 6;
+    const big = rect[2] - rect[0] > 6 || rect[3] - rect[1] > 6;
     const purpose = dragPurpose;
     setDrag(null);
     setDragPurpose(null);
 
-    if (purpose === "add") {
+    if (purpose === "select") {
+      if (big) {
+        selectRegion(rect);
+      } else {
+        const target = targets.find((item) => drag.x0 >= item.rect[0] && drag.x0 <= item.rect[2] && drag.y0 >= item.rect[1] && drag.y0 <= item.rect[3]);
+        if (target) selectTarget(target);
+        else clearInteraction();
+      }
+    } else if (purpose === "add") {
       const box = big ? rect : [rect[0], rect[1], Math.min(page.width - 10, rect[0] + 220), rect[1] + 18];
       setSelection({
         id: "new", kind: "free", rect: box, text: "", hasText: false, canParagraph: false,
@@ -576,7 +612,7 @@ export default function EditPdf() {
               <div
                 ref={overlayRef}
                 className="absolute inset-0"
-                style={{ cursor: tool === "edit" ? "default" : tool === "image" && !pickedImage ? "default" : "crosshair", touchAction: drag ? "none" : "auto" }}
+                style={{ cursor: tool === "image" && !pickedImage ? "default" : "crosshair", touchAction: tool === "edit" || drag ? "none" : "auto" }}
                 onPointerDown={onOverlayPointerDown}
                 onPointerMove={onOverlayPointerMove}
                 onPointerUp={onOverlayPointerUp}
@@ -622,10 +658,9 @@ export default function EditPdf() {
                         type="button"
                         disabled={busy}
                         aria-label={target.text ? `Edit “${target.text}”` : "Edit empty cell"}
-                        onPointerDown={(e) => e.stopPropagation()}
                         onMouseEnter={() => setHoverId(target.id)}
                         onMouseLeave={() => setHoverId(null)}
-                        onClick={() => (tool === "table" ? setTableSel({ table: target.table, r: target.r, c: target.c }) : selectTarget(target))}
+                        onClick={() => tool === "table" && setTableSel({ table: target.table, r: target.r, c: target.c })}
                         className={`absolute rounded-[3px] transition-colors ${
                           hoverId === target.id
                             ? "bg-primary/15 outline outline-1 outline-primary/60"

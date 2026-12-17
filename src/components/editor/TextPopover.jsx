@@ -8,7 +8,7 @@ const SWATCHES = ["#111827", "#c0392b", "#1c6e5c", "#2563eb", "#b45309", "#7c3ae
 const iconButton =
   "flex size-9 items-center justify-center rounded-xl border border-border bg-card text-sm font-semibold transition-colors hover:bg-muted";
 
-const KIND_LABEL = { line: "Line", cell: "Table cell", block: "Paragraph", free: "New text" };
+const KIND_LABEL = { line: "Line", cell: "Table cell", block: "Text group", free: "New text" };
 
 /**
  * The little editor that appears next to whatever you clicked.
@@ -67,7 +67,7 @@ export default function TextPopover({ value, busy, onApply, onClear, onCancel, o
           className="mb-2 w-full rounded-xl border border-primary/30 bg-primary-soft px-3 py-2 text-left text-sm font-semibold text-primary hover:border-primary/60"
           onClick={onParagraph}
         >
-          Edit all {value.paragraphLines} lines together
+Edit all {value.paragraphLines} lines together
         </button>
       )}
 
