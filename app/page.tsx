@@ -1,5 +1,5 @@
-import ClientEditPdf from "@/components/ClientEditPdf";
+import HomeView from "@/components/HomeView";
 
 export default function HomePage() {
-  return <ClientEditPdf />;
+  return <HomeView />;
 }
