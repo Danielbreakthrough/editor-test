@@ -21,7 +21,7 @@ import UploadBox from "./UploadBox";
 import TextPopover from "./editor/TextPopover";
 import { usePendingFiles } from "@/context/FileContext";
 import { applyOps, closeSession, getAnalysis, getVersionBlob, openSession } from "@/lib/editorApi";
-import { buildTargets, linesInside, mergeTables, paragraphTarget, styleChanges } from "@/lib/editorModel";
+import { buildTargets, mergeTables, paragraphTarget, styleChanges } from "@/lib/editorModel";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -29,7 +29,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 ).toString();
 
 const TOOLS = [
-  { id: "edit", label: "Edit text", Icon: MousePointer2, hint: "Click one line to edit it, or drag across any lines to edit them together." },
+  { id: "edit", label: "Edit text", Icon: MousePointer2, hint: "Click a line or table cell to edit it. Use the paragraph option to edit related lines together." },
   { id: "add", label: "Add text", Icon: Type, hint: "Click (or drag a box) where the new text should go." },
   { id: "erase", label: "Erase", Icon: Trash2, hint: "Drag a box over what you want to remove." },
   { id: "table", label: "Table", Icon: null, hint: "Click a table cell, then add or remove its row or column." },
@@ -314,24 +314,6 @@ export default function EditPdf() {
     });
   }
 
-  function selectRegion(rect) {
-    const lines = linesInside(currentAnalysis?.blocks, rect);
-    if (!lines.length) {
-      setStatus({ type: "error", message: "Drag over the text lines you want to edit together." });
-      return;
-    }
-    const target = {
-      id: `group-${pageIndex}-${Date.now()}`,
-      kind: "block",
-      rect,
-      text: lines.map((line) => line.text.trim()).filter(Boolean).join(" "),
-      style: lines[0] ? { size: lines[0].size, color: lines[0].color, bold: lines[0].bold, italic: lines[0].italic, font: lines[0].font } : {},
-      hasText: true,
-      paragraphLines: lines.length,
-    };
-    selectTarget(target);
-  }
-
   function applyText({ text, style, alignTouched }) {
     if (!selection) return;
     const changes = styleChanges(selection.style, style, alignTouched);
@@ -373,19 +355,9 @@ export default function EditPdf() {
 
   // ---- pointer handling on the page ---------------------------------------------
   function onOverlayPointerDown(event) {
-    if (busy || !editable) return;
+    if (busy || !editable || event.target !== overlayRef.current) return;
     const [x, y] = toPoints(event);
 
-    if (tool === "edit") {
-      overlayRef.current.setPointerCapture?.(event.pointerId);
-      setDragPurpose("select");
-      setDrag({ x0: x, y0: y, x1: x, y1: y });
-      setSelection(null);
-      setErasePending(null);
-      return;
-    }
-
-    if (event.target !== overlayRef.current) return;
     if (tool === "add" || tool === "erase" || tool === "tablearea") {
       overlayRef.current.setPointerCapture?.(event.pointerId);
       setDragPurpose(tool);
@@ -415,15 +387,7 @@ export default function EditPdf() {
     setDrag(null);
     setDragPurpose(null);
 
-    if (purpose === "select") {
-      if (big) {
-        selectRegion(rect);
-      } else {
-        const target = targets.find((item) => drag.x0 >= item.rect[0] && drag.x0 <= item.rect[2] && drag.y0 >= item.rect[1] && drag.y0 <= item.rect[3]);
-        if (target) selectTarget(target);
-        else clearInteraction();
-      }
-    } else if (purpose === "add") {
+    if (purpose === "add") {
       const box = big ? rect : [rect[0], rect[1], Math.min(page.width - 10, rect[0] + 220), rect[1] + 18];
       setSelection({
         id: "new", kind: "free", rect: box, text: "", hasText: false, canParagraph: false,
@@ -658,9 +622,13 @@ export default function EditPdf() {
                         type="button"
                         disabled={busy}
                         aria-label={target.text ? `Edit “${target.text}”` : "Edit empty cell"}
+                        onPointerDown={(event) => event.stopPropagation()}
                         onMouseEnter={() => setHoverId(target.id)}
                         onMouseLeave={() => setHoverId(null)}
-                        onClick={() => tool === "table" && setTableSel({ table: target.table, r: target.r, c: target.c })}
+                        onClick={() => {
+                          if (tool === "table") setTableSel({ table: target.table, r: target.r, c: target.c });
+                          else selectTarget(target);
+                        }}
                         className={`absolute rounded-[3px] transition-colors ${
                           hoverId === target.id
                             ? "bg-primary/15 outline outline-1 outline-primary/60"
@@ -669,8 +637,10 @@ export default function EditPdf() {
                               : "hover:bg-primary/10"
                         }`}
                         style={{
-                          left: target.rect[0] * scale - 1, top: target.rect[1] * scale - 1,
-                          width: (target.rect[2] - target.rect[0]) * scale + 2, height: (target.rect[3] - target.rect[1]) * scale + 2,
+                          left: target.rect[0] * scale + (target.kind === "cell" ? 1 : 0),
+                          top: target.rect[1] * scale + (target.kind === "cell" ? 1 : 0),
+                          width: Math.max(1, (target.rect[2] - target.rect[0]) * scale - (target.kind === "cell" ? 2 : 0)),
+                          height: Math.max(1, (target.rect[3] - target.rect[1]) * scale - (target.kind === "cell" ? 2 : 0)),
                         }}
                       />
                     ))}
