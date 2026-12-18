@@ -576,7 +576,10 @@ export default function EditPdf() {
               <div
                 ref={overlayRef}
                 className="absolute inset-0"
-                style={{ cursor: tool === "image" && !pickedImage ? "default" : "crosshair", touchAction: tool === "edit" || drag ? "none" : "auto" }}
+                style={{
+                  cursor: tool === "image" && !pickedImage ? "default" : "crosshair",
+                  touchAction: tool === "add" || tool === "erase" || tool === "tablearea" ? "none" : "auto",
+                }}
                 onPointerDown={onOverlayPointerDown}
                 onPointerMove={onOverlayPointerMove}
                 onPointerUp={onOverlayPointerUp}
@@ -637,10 +640,10 @@ export default function EditPdf() {
                               : "hover:bg-primary/10"
                         }`}
                         style={{
-                          left: target.rect[0] * scale + (target.kind === "cell" ? 1 : 0),
-                          top: target.rect[1] * scale + (target.kind === "cell" ? 1 : 0),
-                          width: Math.max(1, (target.rect[2] - target.rect[0]) * scale - (target.kind === "cell" ? 2 : 0)),
-                          height: Math.max(1, (target.rect[3] - target.rect[1]) * scale - (target.kind === "cell" ? 2 : 0)),
+                          left: target.rect[0] * scale + (target.kind === "cell" ? 0.5 : 0),
+                          top: target.rect[1] * scale + (target.kind === "cell" ? 0.5 : 0),
+                          width: Math.max(1, (target.rect[2] - target.rect[0]) * scale - (target.kind === "cell" ? 1 : 0)),
+                          height: Math.max(1, (target.rect[3] - target.rect[1]) * scale - (target.kind === "cell" ? 1 : 0)),
                         }}
                       />
                     ))}
